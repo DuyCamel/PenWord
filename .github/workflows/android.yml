@@ -23,6 +23,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
       - name: Install SDK components
         run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
       - name: Run JVM tests and build debug APK
