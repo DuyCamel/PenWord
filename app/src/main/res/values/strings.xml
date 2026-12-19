@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="opening_lesson">Đang mở bài…</string>
+    <string name="retry_camera">Thử lại camera</string>
+    <string name="enable_camera">Bật camera</string>
+    <string name="disable_camera">Tắt camera</string>
+    <string name="lesson_menu">☰  %1$s</string>
+    <string name="approved_line">Bản đã duyệt\n%1$s</string>
+    <string name="measured_suggestion">Đề xuất khi đo\n%1$s</string>
+    <string name="record_suggestion">Đo thử dòng này. Lưu thêm đề xuất đầu tiên trước khi sửa, chỉ trên máy.</string>
+    <string name="save_error">Chưa lưu được. Mở menu để thử lại. %1$s</string>
+</resources>

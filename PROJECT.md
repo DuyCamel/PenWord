@@ -8,16 +8,24 @@ Người học cầm bút hết mực hoặc bút đầu nhựa, viết lên cù
 
 **Bản thử nghiệm trả lời hai câu hỏi.** Khi biết chính xác lúc chạm và nhấc bút, quỹ đạo từ camera có đủ tốt để đọc được dấu tiếng Việt không? Khi tính cả thời gian sửa lỗi, người học có theo kịp tốc độ chép bài của chính mình không?
 
+## Phạm vi hiện tại
+
+Ứng dụng đã có đường nhập cảm ứng, theo dõi vòng xanh lam bằng camera sau, căn mặt bàn, duyệt từng dòng, thư viện nhiều bài và xuất Word. Các mốc dưới đây là mục tiêu sản phẩm. Xem [bằng chứng kiểm thử](PROGRESS.md) theo từng thiết bị. Nét cảm ứng giả trên máy ảo chỉ giúp kiểm tra luồng sử dụng. Cần người viết thật để [đo CER và thời gian sửa](tools/README.md#đọc-chữ-và-thời-gian-sửa) riêng cho từng cách nhập.
+
+Với camera, người viết vẫn phải giữ nút để báo tiếp xúc. Vị trí được theo dõi là tâm vòng màu, có thể lệch so với ngòi. Suy ra ngòi bị che, tự phát hiện tiếp xúc và nhập mô hình riêng vẫn thuộc phần nghiên cứu.
+
 ## Trình tự thử với người dùng
 
 | Hoàn cảnh | Thao tác và phản hồi kỳ vọng |
 |---|---|
 | Chuẩn bị | Tải mô hình một lần, kiểm tra nhận dạng cảm ứng trước khi bật camera |
-| Bắt đầu viết | Đặt camera vuông góc vùng viết, nhận diện dấu màu gần ngòi, so sánh nét hiện trên màn hình với thao tác |
+| Mở bài | Mở menu ở tên bài để tạo hoặc chọn bài, nhập môn, tiêu đề và ngày nếu cần |
+| Bắt đầu viết | Đặt camera vuông góc vùng viết, nhận diện dấu màu gần ngòi, có thể [căn bốn góc](tools/README.md#sai-số-bốn-góc-và-tâm-bàn) khi vùng nét trống. So sánh nét hiển thị với thao tác |
 | Viết thêm dấu | Thả nút để di chuyển, giữ lại để chấm hoặc thêm dấu. Không tự chốt dòng trong lúc tạm dừng |
 | Camera bị che | Kết thúc đoạn hiện tại để tránh vẽ một đường dài nối hai điểm rời |
-| Chốt dòng | Thêm kết quả vào cuối bản nháp, cho phép sửa, giữ nét khi nhận dạng thất bại |
-| Kết thúc | Chọn nơi lưu DOCX và kiểm tra văn bản mở lại được. Nếu lưu thất bại vẫn còn bản nháp |
+| Chốt dòng | Chọn **Chốt dòng**, duyệt hoặc sửa đề xuất rồi xác nhận. Có thể giữ nét để viết tiếp. Nếu nhận dạng thất bại, nét vẫn còn |
+| Xem lại | Đặt con trỏ vào dòng, mở menu để xem nét và bản duyệt đầu tiên hoặc sửa nội dung. Có thể hoàn tác một bước trong bài đang mở |
+| Kết thúc | Chọn nơi lưu DOCX và kiểm tra văn bản mở lại được. Tệp có tiêu đề, môn, ngày nếu đã nhập và các dòng hiện tại. Nếu hủy hoặc ghi lỗi, bài gốc vẫn còn |
 
 ## Các mốc sản phẩm
 
@@ -34,10 +42,10 @@ Người học cầm bút hết mực hoặc bút đầu nhựa, viết lên cù
 | App sau cài và tải tiếng Việt | 50–100 MB, đã bao gồm phần mô hình | Đo trước và sau khi tải trên cùng thiết bị |
 | Nhận dạng tiếng Việt | Khoảng 20 MB theo tài liệu ML Kit cho mỗi ngôn ngữ | Theo dõi dung lượng thực tế của mô hình đang dùng |
 | RAM | Mục tiêu dưới 400 MB khi thu nét | Đo PSS trong buổi 15 phút, ghi kèm máy và cấu hình |
-| Quỹ đạo | Khoảng 3,46 MB/giờ ở 60 điểm/giây, mỗi điểm 16 byte | Dự trù định dạng nhị phân tương lai, chưa tính nhãn |
-| Video huấn luyện | 1,8 GB/giờ ở 4 Mb/giây | Chỉ thu riêng khi chủ máy bật chế độ nghiên cứu |
+| Quỹ đạo | Khoảng 3,46 MB/giờ ở 60 điểm/giây, mỗi điểm 16 byte | Đo tệp kho thực tế, gồm cả văn bản, thông tin dòng và nét |
+| Video huấn luyện | 1,8 GB/giờ ở 4 Mb/giây | Chỉ quay riêng khi chủ máy đồng ý. Ứng dụng không lưu khung hình |
 
-Chưa có số đo trên thiết bị. Không suy ra dung lượng dữ liệu cần thiết để đạt chất lượng từ các con số này. Tải mô hình một lần có thể phải lặp lại khi đổi máy hay xóa dữ liệu.
+Các con số trong bảng là dự trù. Kho hiện đọc và ghi cả thư viện nên cần đo thêm khi số bài tăng trên điện thoại thật. Không suy ra dung lượng dữ liệu cần thiết để đạt chất lượng từ các con số này. Tải mô hình một lần có thể phải lặp lại khi đổi máy hay xóa dữ liệu.
 
 ## Nguồn tham khảo
 

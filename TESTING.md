@@ -4,17 +4,26 @@ Các ngưỡng trong tài liệu là mục tiêu. Ghi kết quả đo thực t�
 
 ## 1. Kiểm tra bản dựng
 
-Dùng JDK 17, Gradle 8.9 và Android SDK 35. Từ thư mục gốc dự án, chạy các lệnh sau với Gradle đã cài và nằm trong PATH.
+Dùng JDK 17, Android SDK 35 và Build Tools 34.0.0. Từ thư mục gốc, chạy Gradle Wrapper 8.9 trên PowerShell như sau.
 
-```sh
-gradle --no-daemon testDebugUnitTest assembleDebug
-gradle --no-daemon lintDebug
+```powershell
+.\gradlew.bat --no-daemon testDebugUnitTest assembleDebug
+.\gradlew.bat --no-daemon lintDebug
 ```
+
+Trên Linux và macOS thay `.\gradlew.bat` bằng `sh ./gradlew`. Lần chạy đầu cần mạng để tải Gradle và các phụ thuộc.
 
 - Xem báo cáo tại `app/build/reports/tests/testDebugUnitTest/index.html` và `app/build/reports/lint-results-debug.html`.
 - Kiểm tra `app/build/outputs/apk/debug/app-debug.apk`. Cài trên thiết bị thử Android 8.0 trở lên bằng Android Studio hoặc dùng `adb install -r app/build/outputs/apk/debug/app-debug.apk` khi đã kết nối đúng máy thử.
 - Kiểm tra DOCX trên JVM gồm cấu trúc ZIP, liên kết tài liệu chính, chữ Việt, emoji, dòng trống, tab và ký tự không hợp lệ. Mở tệp bằng Word là một phép thử tương thích riêng.
 - Khi máy thiếu SDK hoặc không tải được phụ thuộc, ghi đúng bước dừng. Không đánh dấu APK đã chạy chỉ vì có cấu hình build hoặc workflow.
+
+Kiểm tra [công cụ đo ngoại tuyến](tools/README.md) bằng Python 3.10 trở lên và Node.js 18 trở lên.
+
+```sh
+python -m unittest discover -s tools -p "test_*.py"
+node --check tools/recorder.js
+```
 
 ## 2. Kiểm tra nhanh trên điện thoại
 
@@ -33,6 +42,16 @@ gradle --no-daemon lintDebug
 | A11 | Hủy chọn nơi lưu DOCX, sau đó thử xuất lại | Không báo thành công giả, bài gốc còn nguyên |
 | A12 | Xuất DOCX có dòng trống và “Cơ sở dữ liệu <A & B> 📚” | Word mở không yêu cầu sửa, văn bản chỉnh sửa được và giữ nguyên dấu |
 | A13 | Bật chế độ máy bay, chép bài 15 phút rồi lưu và xuất | Không mất dòng đã chốt, không cần máy chủ, ghi lại nhiệt và pin |
+
+### Lặp lại phần cảm ứng của A13 trên máy ảo
+
+Dùng riêng một AVD trống dành cho kiểm thử, không có dữ liệu cá nhân. Đã thử với Google APIs 35 x86_64 ở chế độ dọc. Thêm `platform-tools` vào PATH, dùng Python 3.10 trở lên và thay mã máy ảo trong lệnh bằng mã từ `adb devices`. Không chạy trên điện thoại thật.
+
+1. Cài APK, tải mô hình tiếng Việt rồi bật chế độ máy bay và tắt Wi-Fi trong AVD. Mở lại và chờ báo sẵn sàng.
+2. Tạo bài mới có tên chính xác **A13**, để môn trống, giữ ngày mặc định. Để trống văn bản và vùng nét, chọn chế độ cảm ứng rồi đóng bàn phím. Không tương tác với AVD trong lúc chạy.
+3. Chạy `python qa/offline_ink.py --serial emulator-5584`. Mặc định 900 giây. Có thể dùng `--seconds 30` cho lần chạy nhanh với một bài mới riêng.
+4. Kịch bản vẽ một nét dọc và chấm, duyệt đề xuất đầu, kiểm tra văn bản và lấy PSS sau mỗi dòng. Cứ mười dòng và khi kết thúc, kịch bản buộc dừng ứng dụng, mở lại rồi so toàn văn. Các dòng đã chốt được giữ lại.
+5. Xuất bài qua trình chọn tệp với tên mới. So số dòng nội dung và thứ tự với bài sau khôi phục, tách riêng tiêu đề và ngày. Kiểm tra bằng Word. Kết quả AVD chỉ cho thấy độ ổn định của luồng cảm ứng với nét giả. Pin, nhiệt độ, tốc độ viết và chất lượng nhận dạng phải đo trên thiết bị thật.
 
 ## 3. Đánh giá nhận dạng có đối chứng
 

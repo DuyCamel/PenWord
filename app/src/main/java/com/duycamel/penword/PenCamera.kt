@@ -1,6 +1,11 @@
 package com.duycamel.penword
 
 import android.os.SystemClock
+import android.app.AlertDialog
+import android.text.InputType
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.annotation.MainThread
 import androidx.camera.core.CameraSelector
@@ -16,12 +21,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
-import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
 /**
- * Track one blue marker on a neutral desk. Coordinates cover the full, upright
- * analysis image, excluding any letterboxing in the preview. They represent the
+ * Track one blue marker on a neutral desk. Coordinates cover the upright
+ * analysis crop, excluding any letterboxing in the preview. They represent the
  * marker centre, not pen pressure or the true tip position.
  */
 class PenCamera(
@@ -33,6 +37,18 @@ class PenCamera(
 ) : DefaultLifecycleObserver {
     private val main = ContextCompat.getMainExecutor(activity)
     private var active: Session? = null
+    /** Width / height of the current upright crop. Read during onPoint. */
+    var aspectRatio: Float = 1f
+        private set
+
+    // Invalidate frames straddling a press or release, without assuming the
+    // camera sensor and MotionEvent timestamps share a clock.
+    @Volatile private var contact = Any()
+
+    @MainThread
+    fun markContactChange() {
+        contact = Any()
+    }
 
     private class Session {
         val worker = Executors.newSingleThreadExecutor()
@@ -45,6 +61,10 @@ class PenCamera(
         var state: LiveData<CameraState>? = null
         var observer: Observer<CameraState>? = null
         var lastMs = -1L
+        var latest: Pair<Float, Float>? = null
+        var latestAt = 0L
+        var calibration: DeskCalibration? = null
+        var dialog: AlertDialog? = null
     }
 
     /** Caller obtains CAMERA permission before starting. */
@@ -70,18 +90,35 @@ class PenCamera(
                 val detector = BlueMarker()
                 session.analysis.setAnalyzer(session.worker) { frame ->
                     try {
-                        val point = detector.locate(frame)
+                        val frameContact = contact
+                        val startedAt = SystemClock.elapsedRealtime()
+                        val crop = frame.cropRect
+                        val width = crop.width()
+                        val height = crop.height()
+                        val rotation = frame.imageInfo.rotationDegrees
+                        val planes = frame.planes
+                        val point = detector.locate(
+                            planes[1].chroma(), planes[2].chroma(),
+                            crop.left, crop.top, width, height, rotation
+                        )
                         val time = frame.imageInfo.timestamp / 1_000_000L
                         main.execute {
-                            if (active === session &&
+                            if (active === session && frameContact === contact &&
                                 activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
                             ) {
-                                if (point == null) {
+                                session.latest = point
+                                session.latestAt = startedAt
+                                val desk = session.calibration
+                                val mapped = if (point == null || desk == null) point
+                                    else desk.map(point.first, point.second)
+                                if (mapped == null) {
                                     onLost()
                                 } else {
                                     val t = if (time > 0L) time else SystemClock.elapsedRealtime()
                                     session.lastMs = maxOf(session.lastMs + 1L, t)
-                                    onPoint(point.first, point.second, session.lastMs)
+                                    aspectRatio = desk?.aspectRatio ?: if (rotation == 90 || rotation == 270)
+                                        height.toFloat() / width else width.toFloat() / height
+                                    onPoint(mapped.first, mapped.second, session.lastMs)
                                 }
                             }
                         }
@@ -110,6 +147,64 @@ class PenCamera(
         }, main)
     }
 
+    /** Caller permits calibration only between lines, with no contact. */
+    @MainThread
+    fun configureDesk() {
+        val session = active ?: return
+        if (session.dialog != null) return
+        val corners = mutableListOf<Pair<Float, Float>>()
+        val names = listOf("trái trên", "phải trên", "phải dưới", "trái dưới")
+        val dimensions = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        fun field(label: String) = EditText(activity).apply {
+            hint = label
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            dimensions.addView(this)
+        }
+        val width = field("Chiều rộng (mm)")
+        val height = field("Chiều cao (mm)")
+        fun prompt() = "Đặt vòng xanh ở góc ${names[corners.size]} rồi bấm Ghi góc. " +
+            "Giữ điện thoại cố định. Chỉ áp dụng cho lần bật camera này."
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle("Căn mặt bàn")
+            .setMessage(prompt())
+            .setView(dimensions)
+            .setPositiveButton("Ghi góc", null)
+            .setNegativeButton("Hủy", null)
+            .setNeutralButton("Bỏ căn") { _, _ -> session.calibration = null }
+            .setOnDismissListener { session.dialog = null }
+            .show()
+        session.dialog = dialog
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            fun EditText.mm() = text.toString().replace(',', '.').toFloatOrNull() ?: 0f
+            val w = width.mm()
+            val h = height.mm()
+            val point = session.latest
+            when {
+                w <= 0f || h <= 0f || !w.isFinite() || !h.isFinite() ->
+                    dialog.setMessage("Nhập hai kích thước dương theo mm. " + prompt())
+                point == null || SystemClock.elapsedRealtime() - session.latestAt > 250 ->
+                    dialog.setMessage("Chưa thấy vòng xanh. " + prompt())
+                else -> {
+                    corners.add(point)
+                    session.latest = null
+                    if (corners.size < 4) {
+                        dialog.setMessage(prompt())
+                    } else {
+                        val result = DeskCalibration.from(corners, w, h)
+                        if (result == null) {
+                            corners.clear()
+                            dialog.setMessage("Các góc không hợp lệ. " + prompt())
+                        } else {
+                            session.calibration = result
+                            dialog.dismiss()
+                            Toast.makeText(activity, "Đã căn mặt bàn.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun fail(session: Session, error: Exception) {
         if (active !== session) return
         close()
@@ -122,6 +217,7 @@ class PenCamera(
         active = null
         activity.lifecycle.removeObserver(this)
         try {
+            session.dialog?.dismiss()
             session.observer?.let { session.state?.removeObserver(it) }
             session.analysis.clearAnalyzer()
             session.provider?.unbind(session.display, session.analysis)
@@ -131,98 +227,11 @@ class PenCamera(
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        active?.dialog?.dismiss()
         if (active != null) onLost()
     }
 
     override fun onDestroy(owner: LifecycleOwner) = close()
 }
 
-/** Single-worker detector. Reuse the binary mask and queue across frames. */
-private class BlueMarker {
-    private var mask = BooleanArray(0)
-    private var queue = IntArray(0)
-
-    fun locate(frame: ImageProxy): Pair<Float, Float>? {
-        val crop = frame.cropRect
-        val width = crop.width()
-        val height = crop.height()
-        if (width < 2 || height < 2) return null
-        // U and V have one sample per 2x2 luma pixels. Respect device-specific
-        // row padding and both planar and interleaved chroma layouts.
-        val cols = width / 2
-        val rows = height / 2
-        val size = cols * rows
-        if (mask.size < size) {
-            mask = BooleanArray(size)
-            queue = IntArray(size)
-        }
-        val planes = frame.planes
-        val u = planes[1]
-        val v = planes[2]
-        val ub = u.buffer
-        val vb = v.buffer
-        val us = u.pixelStride
-        val vs = v.pixelStride
-        val x0 = crop.left / 2
-        val y0 = crop.top / 2
-        var index = 0
-        for (row in 0 until rows) {
-            var ui = ub.position() + (y0 + row) * u.rowStride + x0 * us
-            var vi = vb.position() + (y0 + row) * v.rowStride + x0 * vs
-            for (col in 0 until cols) {
-                val cb = unsigned(ub, ui)
-                val cr = unsigned(vb, vi)
-                mask[index++] = cb >= 150 && cr <= 140 && cb - cr >= 35
-                ui += us
-                vi += vs
-            }
-        }
-
-        // Segment components separately. Averaging all blue pixels would put
-        // the cursor in empty space between two unrelated blue objects.
-        var best = 0
-        var cx = 0f
-        var cy = 0f
-        val maxArea = size / 16
-        for (start in 0 until size) {
-            if (!mask[start]) continue
-            var head = 0
-            var tail = enqueue(start, 0)
-            var sx = 0L
-            var sy = 0L
-            while (head < tail) {
-                val i = queue[head++]
-                val x = i % cols
-                val y = i / cols
-                sx += x
-                sy += y
-                if (x > 0) tail = enqueue(i - 1, tail)
-                if (x + 1 < cols) tail = enqueue(i + 1, tail)
-                if (y > 0) tail = enqueue(i - cols, tail)
-                if (y + 1 < rows) tail = enqueue(i + cols, tail)
-            }
-            if (tail >= 5 && tail <= maxArea && tail > best) {
-                best = tail
-                cx = (sx.toFloat() / best * 2f + 1f) / width
-                cy = (sy.toFloat() / best * 2f + 1f) / height
-            }
-        }
-        if (best == 0) return null
-        return when (frame.imageInfo.rotationDegrees) {
-            0 -> cx to cy
-            90 -> (1f - cy) to cx
-            180 -> (1f - cx) to (1f - cy)
-            270 -> cy to (1f - cx)
-            else -> null
-        }
-    }
-
-    private fun enqueue(i: Int, tail: Int): Int {
-        if (!mask[i]) return tail
-        mask[i] = false
-        queue[tail] = i
-        return tail + 1
-    }
-
-    private fun unsigned(buffer: ByteBuffer, offset: Int) = buffer.get(offset).toInt() and 255
-}
+private fun ImageProxy.PlaneProxy.chroma() = ChromaPlane(buffer, rowStride, pixelStride)

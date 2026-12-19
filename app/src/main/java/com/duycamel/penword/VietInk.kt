@@ -11,9 +11,6 @@ import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizer
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
 import com.google.mlkit.vision.digitalink.recognition.Ink
 
-/** Pixel coordinates, timestamp in milliseconds. */
-data class InkPoint(val x: Float, val y: Float, val time: Long)
-
 /** One instance per screen. Call close() when the screen is destroyed. */
 class VietInk {
     private val main = Handler(Looper.getMainLooper())
@@ -26,7 +23,11 @@ class VietInk {
     // The SDK may keep a queued download alive after the screen is gone.
     // Its listeners retain only this wrapper. Closing it drops references to the UI.
     private var pendingPrepare: ((Boolean, String) -> Unit)? = null
-    private var pendingRecognition: ((String?, String?) -> Unit)? = null
+    private var pendingRecognition: ((List<String>?, String?) -> Unit)? = null
+    private var recognitionId = 0
+    private val recognitionTimeout = Runnable {
+        finishRecognition(null, "Nhận dạng quá lâu. Nét vẫn còn, hãy thử lại.")
+    }
     private val timeout = Runnable {
         finishPrepare(false, "Chưa tải xong mô hình. Kiểm tra mạng rồi bấm Tải tiếng Việt lần nữa.")
     }
@@ -38,9 +39,10 @@ class VietInk {
         callback(ok, message)
     }
 
-    private fun finishRecognition(text: String?, error: String?) {
+    private fun finishRecognition(text: List<String>?, error: String?) {
         val callback = pendingRecognition ?: return
         pendingRecognition = null
+        main.removeCallbacks(recognitionTimeout)
         callback(text, error)
     }
 
@@ -100,7 +102,7 @@ class VietInk {
     }
 
     /** Exactly one of the returned arguments contains text or a user-facing error. */
-    fun recognize(strokes: List<List<InkPoint>>, result: (String?, String?) -> Unit) = onMain {
+    fun recognize(strokes: List<List<InkPoint>>, result: (List<String>?, String?) -> Unit) = onMain {
         if (closed) return@onMain
         val recognizer = client
         if (recognizer == null) {
@@ -116,6 +118,8 @@ class VietInk {
             return@onMain
         }
         pendingRecognition = result
+        val id = ++recognitionId
+        main.postDelayed(recognitionTimeout, 30_000L)
         try {
             val ink = Ink.builder()
             for (points in strokes) {
@@ -128,13 +132,13 @@ class VietInk {
                 ink.addStroke(stroke.build())
             }
             recognizer.recognize(ink.build()).addOnCompleteListener { task ->
-                if (closed) return@addOnCompleteListener
+                if (closed || id != recognitionId || pendingRecognition == null) return@addOnCompleteListener
                 if (!task.isSuccessful) {
                     finishRecognition(null, "Nhận dạng thất bại. Thử kiểm tra lại mô hình tiếng Việt.")
                     return@addOnCompleteListener
                 }
-                val text = task.result.candidates.firstOrNull()?.text
-                if (text.isNullOrBlank()) finishRecognition(null, "Chưa đọc được nét này. Hãy viết lại.")
+                val text = recognitionChoices(task.result.candidates.map { it.text })
+                if (text.isEmpty()) finishRecognition(null, "Chưa đọc được nét này. Hãy viết lại.")
                 else finishRecognition(text, null)
             }
         } catch (_: Exception) {
@@ -144,6 +148,7 @@ class VietInk {
 
     fun close() = onMain {
         closed = true
+        main.removeCallbacks(recognitionTimeout)
         main.removeCallbacks(timeout)
         pendingPrepare = null
         pendingRecognition = null

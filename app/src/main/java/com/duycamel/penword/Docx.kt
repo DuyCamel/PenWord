@@ -10,7 +10,9 @@ object Docx {
     private const val XML = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
     private const val WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
-    fun write(output: OutputStream, text: String) {
+    fun write(output: OutputStream, text: String) = write(output, text, "", "", "")
+
+    fun write(output: OutputStream, text: String, subject: String, title: String, date: String) {
         val wrapper = object : FilterOutputStream(output) {
             override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
             override fun close() = flush()
@@ -29,22 +31,30 @@ object Docx {
             }
             zip.part("word/document.xml") {
                 append("""<w:document xmlns:w="$WORD"><w:body>""")
-                for (line in text.lineSequence()) {
-                    append("<w:p>")
-                    if (line.isNotEmpty()) {
-                        append("<w:r>")
-                        line.splitToSequence('\t').forEachIndexed { index, segment ->
-                            if (index > 0) append("<w:tab/>")
-                            append("""<w:t xml:space="preserve">""")
-                            append(escape(segment))
-                            append("</w:t>")
-                        }
-                        append("</w:r>")
-                    }
-                    append("</w:p>")
-                }
+                if (title.isNotBlank()) paragraphs(title, heading = true)
+                if (subject.isNotBlank()) paragraphs("Môn $subject")
+                if (date.isNotBlank()) paragraphs("Ngày $date")
+                paragraphs(text)
                 append("</w:body></w:document>")
             }
+        }
+    }
+
+    private fun Appendable.paragraphs(text: String, heading: Boolean = false) {
+        for (line in text.lineSequence()) {
+            append("<w:p>")
+            if (line.isNotEmpty()) {
+                append("<w:r>")
+                if (heading) append("""<w:rPr><w:b/><w:sz w:val="32"/></w:rPr>""")
+                line.splitToSequence('\t').forEachIndexed { index, segment ->
+                    if (index > 0) append("<w:tab/>")
+                    append("""<w:t xml:space="preserve">""")
+                    append(escape(segment))
+                    append("</w:t>")
+                }
+                append("</w:r>")
+            }
+            append("</w:p>")
         }
     }
 

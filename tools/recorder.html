@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'">
+<title>PenWord · Ghi mẫu cục bộ</title>
+<style>
+  body { margin: 2rem auto; width: min(92%, 48rem); color: #103e48; font: 1rem/1.5 system-ui }
+  h1 { font-size: 1.5rem }
+  label, input, button, select { margin: .25rem 0; font: inherit }
+  button, input, select { border: 1px solid #699795; border-radius: .35rem; padding: .35rem .55rem }
+  button { color: white; background: #155958; cursor: pointer }
+  button:disabled { opacity: .5; cursor: default }
+  input[type=number], #line { width: 6rem }
+  video { display: block; width: 100%; cursor: crosshair; background: #e5eeed }
+  #seek { width: 100%; padding: 0 }
+  #status { font-weight: bold }
+</style>
+<h1>Ghi mẫu PenWord trên máy</h1>
+<p>Chọn video của bạn. Trang này chỉ giữ các mốc đã đánh dấu trong bộ nhớ đến khi đóng.
+Không ghi âm, không gửi tệp. Chỉ mở video đã che ngòi nếu đo thân bút.</p>
+<label>Loại mẫu
+  <select id="mode">
+    <option value="marker">Vòng màu</option>
+    <option value="masked">Thân bút đã che ngòi</option>
+    <option value="label">Nhãn từ góc đối chứng</option>
+  </select>
+</label>
+<input id="file" type="file" accept="video/*" aria-label="Chọn video">
+<video id="video" muted playsinline></video>
+<input type="range" id="seek" min="0" max="0" step="1" value="0" aria-label="Tìm mốc thời gian">
+<button id="play">Phát / dừng</button>
+<button id="back">−33 ms</button>
+<button id="next">+33 ms</button>
+<output id="time">0 ms</output>
+<p><label>Mã dòng <input id="line" value="l01" maxlength="30"></label></p>
+<div id="observation">Dừng video, chạm vào dấu cần đo rồi bấm Ghi mẫu.
+  <button id="missing">Không thấy dấu</button>
+</div>
+<div id="label" hidden>
+  <label>Tiếp xúc <select id="contact">
+    <option value="unknown">Chưa rõ</option>
+    <option value="down">Chạm bàn</option>
+    <option value="up">Nhấc bút</option>
+  </select></label>
+  <label>X (mm) <input type="number" id="x" step="any"></label>
+  <label>Y (mm) <input type="number" id="y" step="any"></label>
+  <p>Có thể bỏ trống cả hai tọa độ nếu chưa đo được vị trí ngòi thật.</p>
+</div>
+<p id="status" role="status">Chưa chọn video.</p>
+<button id="add">Ghi mẫu</button>
+<button id="undo" disabled>Bỏ mẫu cuối</button>
+<button id="save" disabled>Lưu 0 mẫu JSONL</button>
+<script src="recorder.js"></script>
+</html>

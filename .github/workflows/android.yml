@@ -16,17 +16,19 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Check offline evaluation tools with synthetic data
+        run: |
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          node --check tools/recorder.js
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: '8.9'
       - name: Install SDK components
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0"'
-      - name: Run JVM tests and build debug APK
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Run JVM tests, build debug APK and check lint
+        run: sh ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
       - uses: actions/upload-artifact@v6
         with:
           name: PenWord-debug

@@ -1,10 +1,13 @@
 package com.duycamel.penword
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.OutputStream
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -12,12 +15,12 @@ import org.w3c.dom.Element
 class DocxTest {
     private val word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
-    private fun export(text: String): Map<String, Document> {
+    private fun export(text: String, subject: String = "", title: String = "", date: String = ""): Map<String, Document> {
         val bytes = object : ByteArrayOutputStream() {
             var closed = false
             override fun close() { closed = true }
         }
-        Docx.write(bytes, text)
+        Docx.write(bytes, text, subject, title, date)
         assertFalse(bytes.closed)
         val parser = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
@@ -62,5 +65,31 @@ class DocxTest {
     @Test fun replacesInvalidXmlCharsAndIsolatedSurrogates() {
         val doc = export("a\u0000b\uD800c\uFFFFd").getValue("word/document.xml")
         assertEquals("a\uFFFDb\uFFFDc\uFFFDd", doc.documentElement.textContent)
+    }
+
+    @Test fun metadataAndLongNotesPreserveOrderAndFormatting() {
+        val text = (1..3000).joinToString("\n") { "Bài $it – Tiếng Việt 📚" }
+        val doc = export(text, "Văn & Sử", "Bài <1>", "19/12/2026").getValue("word/document.xml")
+        val paragraphs = doc.getElementsByTagNameNS(word, "p")
+        assertEquals(3003, paragraphs.length)
+        assertEquals("Bài <1>", paragraphs.item(0).textContent)
+        assertEquals(1, doc.getElementsByTagNameNS(word, "b").length)
+        assertEquals("Môn Văn & Sử", paragraphs.item(1).textContent)
+        assertEquals("Ngày 19/12/2026", paragraphs.item(2).textContent)
+        assertEquals("Bài 3000 – Tiếng Việt 📚", paragraphs.item(3002).textContent)
+    }
+
+    @Test fun writeFailsIfStorageRunsOutEvenDuringZipFinalization() {
+        val sample = "Đi học\n".repeat(200)
+        val size = ByteArrayOutputStream().also { Docx.write(it, sample) }.size()
+        for (limit in listOf(0, size / 2, size - 1)) {
+            val disk = object : OutputStream() {
+                var remaining = limit
+                override fun write(b: Int) {
+                    if (remaining-- <= 0) throw IOException("Full")
+                }
+            }
+            assertThrows(IOException::class.java) { Docx.write(disk, sample) }
+        }
     }
 }
