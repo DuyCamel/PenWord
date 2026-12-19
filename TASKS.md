@@ -6,9 +6,9 @@ Agent điều phối đọc [AGENTS.md](AGENTS.md) trước khi chia việc. B�
 
 | ID | Agent phụ trách | Phụ thuộc | Điều kiện hoàn tất | Trạng thái |
 |---|---|---|---|---|
-| B01 | Build | JDK 17, SDK 35 | Chạy testDebugUnitTest, assembleDebug, lintDebug. Ghi mã thoát, APK và lỗi cần sửa | Chờ môi trường build |
+| B01 | Build | JDK 17, SDK 35 | Chạy testDebugUnitTest, assembleDebug, lintDebug. Ghi mã thoát, APK và lỗi cần sửa | CI đã chạy test và tạo APK, còn lintDebug |
 | B02 | Build | Gradle 8.9 | Tạo Gradle Wrapper từ công cụ chính thức, đối chiếu checksum, kiểm thử trên Windows và CI | Chưa làm |
-| D01 | Xuất tệp | B01 | Test DOCX đạt, Word mở được tệp có chữ Việt, dấu &, tab, dòng trống | Có mã và test, chưa chạy |
+| D01 | Xuất tệp | B01 | Test DOCX đạt, Word mở được tệp có chữ Việt, dấu &, tab, dòng trống | JUnit đạt, cần thử trên Word |
 | I01 | Nhận dạng | B01, máy Android | Tải tiếng Việt, khởi động lại khi tắt mạng, nhận “Tôi đi học”, kiểm tra khi thiếu mô hình | Có mã, chưa chạy |
 | C01 | Camera | B01, máy Android | Ghi nét khi giữ, ngắt khi mất dấu, hoạt động lại sau khi thu hồi quyền và mở lại | Có mã, chưa chạy |
 | N01 | Giao diện | B01 | Mở lại bản nháp sau khi đóng, kiểm tra lỗi xuất và lỗi nhận dạng không làm mất nội dung | Có mã, chưa chạy |

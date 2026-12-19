@@ -2,7 +2,7 @@
 
 Ứng dụng Android thử nghiệm cho người muốn chép bài trên mặt bàn bằng bút không mực rồi lưu văn bản tiếng Việt vào Word.
 
-**Mốc 0.1** đã có mã nguồn cho nhập nét cảm ứng, theo dõi dấu xanh bằng camera sau, nhận dạng từng dòng, sửa một bản nháp và xuất DOCX. Xem [nhật ký kiểm chứng](PROGRESS.md) trước khi dùng. Tính năng tự nhận ra lúc nhấc bút và suy ngược chữ khi chỉ thấy đuôi bút vẫn đang nghiên cứu.
+**Mốc 0.1** đã có mã nguồn cho nhập nét cảm ứng, theo dõi dấu xanh bằng camera sau, nhận dạng từng dòng, sửa một bản nháp và xuất DOCX. [Bản dựng Android #3](https://github.com/DuyCamel/PenWord/actions/runs/50498213120) đã qua kiểm thử JVM và tạo APK debug. Chưa xác nhận độ chính xác trên điện thoại. Xem [nhật ký kiểm chứng](PROGRESS.md) trước khi dùng. Tính năng tự nhận ra lúc nhấc bút và suy ngược chữ khi chỉ thấy đuôi bút vẫn đang nghiên cứu.
 
 ## Dùng thử sau khi build
 
