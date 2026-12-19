@@ -43,6 +43,10 @@ node --check tools/recorder.js
 | A12 | Xuất DOCX có dòng trống và “Cơ sở dữ liệu <A & B> 📚” | Word mở không yêu cầu sửa, văn bản chỉnh sửa được và giữ nguyên dấu |
 | A13 | Bật chế độ máy bay, chép bài 15 phút rồi lưu và xuất | Không mất dòng đã chốt, không cần máy chủ, ghi lại nhiệt và pin |
 
+### Kiểm tra cảm ứng bằng nét tổng hợp
+
+Với A02 và I02, xem [hướng dẫn chạy trên AVD riêng](qa/inkprobe/README.md). Kịch bản gửi tọa độ và thời gian vào vùng viết. So sánh đề xuất đầu với câu chuẩn trước mọi thao tác sửa. Tùy chọn kiểm tra I02 chỉ dùng trên bài giả vì có bước xóa đề xuất đo và lịch sử hoàn tác.
+
 ### Lặp lại phần cảm ứng của A13 trên máy ảo
 
 Dùng riêng một AVD trống dành cho kiểm thử, không có dữ liệu cá nhân. Đã thử với Google APIs 35 x86_64 ở chế độ dọc. Thêm `platform-tools` vào PATH, dùng Python 3.10 trở lên và thay mã máy ảo trong lệnh bằng mã từ `adb devices`. Không chạy trên điện thoại thật.
@@ -55,7 +59,7 @@ Dùng riêng một AVD trống dành cho kiểm thử, không có dữ liệu c�
 
 ## 3. Đánh giá nhận dạng có đối chứng
 
-Chọn 30 câu tiếng Việt chưa dùng khi tinh chỉnh, mỗi câu có ít nhất một từ mang dấu. Ghi bản chuẩn trước khi viết. Thêm số, tên môn và các cặp dễ nhầm như “ma, mà, má, mả, mã, mạ”. Dùng cùng nội dung cho các chế độ sau và đảo thứ tự thử giữa các phiên.
+Xem [bộ 30 câu và cách ghi phép đo](qa/MEASUREMENT.md). Dùng các câu chưa xuất hiện trong quá trình tinh chỉnh, mỗi câu có ít nhất một từ mang dấu. Ghi bản chuẩn trước khi viết. Thêm số, tên môn và các cặp dễ nhầm như “ma, mà, má, mả, mã, mạ”. Dùng cùng nội dung cho các chế độ sau và đảo thứ tự thử giữa các phiên.
 
 1. **Cảm ứng** đo khả năng nhận dạng khi có sẵn nét và sự kiện nhấc bút.
 2. **Thấy vòng gần ngòi, tiếp xúc thủ công** đo thêm ảnh hưởng của camera và thao tác giữ nút.

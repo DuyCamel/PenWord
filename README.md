@@ -32,6 +32,8 @@ sh ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
 
 APK dự kiến nằm tại `app/build/outputs/apk/debug/app-debug.apk`. Workflow Android trong GitHub Actions cũng chạy lệnh trên khi push hoặc mở pull request. Nếu thành công, tải artifact **PenWord-debug** trong lần chạy tương ứng. Bản debug phục vụ kiểm thử.
 
+Khi nâng cấp trên máy đã có bài học, hãy dùng APK ký bằng cùng khóa. Khóa debug do GitHub Actions tạo có thể khác giữa các lần dựng và khác khóa trên máy cá nhân. Gỡ ứng dụng sẽ xóa cả kho bài và nét viết cục bộ. Hãy xuất bài trước khi đổi bản và dùng máy thử riêng nếu Android báo chữ ký không khớp.
+
 ## Hướng dẫn cho Codex
 
 Mở repo trong VS Code ở máy có ECC và agent con. Có thể giao một lần bằng câu sau.
